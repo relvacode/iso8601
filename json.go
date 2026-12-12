@@ -1,6 +1,7 @@
 package iso8601
 
 import (
+	"bytes"
 	"encoding"
 	"encoding/json"
 	"time"
@@ -34,14 +35,18 @@ func (t *Time) UnmarshalJSON(b []byte) error {
 	if null(b) {
 		return nil
 	}
-	if len(b) >= 2 && b[0] == '"' && b[len(b)-1] == '"' {
-		b = b[1 : len(b)-1]
-	} else {
+	if len(b) < 2 || b[0] != '"' || b[len(b)-1] != '"' {
 		return ErrNotString
 	}
-	var err error
-	t.Time, err = Parse(b)
-	return err
+	// Most timestamps need only their JSON quotes removed.
+	if bytes.IndexByte(b, '\\') < 0 {
+		return t.UnmarshalText(b[1 : len(b)-1])
+	}
+	var decoded string
+	if err := json.Unmarshal(b, &decoded); err != nil {
+		return err
+	}
+	return t.UnmarshalText([]byte(decoded))
 }
 
 // UnmarshalText decodes a byte slice of an ISO8601 date string into Time.

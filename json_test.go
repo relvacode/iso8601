@@ -206,6 +206,23 @@ func TestTime_UnmarshalJSONDirect(t *testing.T) {
 	}
 }
 
+func TestTime_UnmarshalJSONEscaped(t *testing.T) {
+	for _, input := range []string{
+		`"2017-04-26T11:13:04\u002b01:00"`,
+		`"2017\u002d04\u002d26\u005411:13:04+01:00"`,
+	} {
+		t.Run(input, func(t *testing.T) {
+			var value Time
+			if err := json.Unmarshal([]byte(input), &value); err != nil {
+				t.Fatal(err)
+			}
+			if got, want := value.Format(time.RFC3339), "2017-04-26T11:13:04+01:00"; got != want {
+				t.Errorf("decoded timestamp = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func TestTime_UnmarshalText(t *testing.T) {
 	var v Time
 	err := v.UnmarshalText([]byte("2017-04-26T11:13:04+0100"))
